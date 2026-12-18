@@ -41,31 +41,32 @@ Instagram: @jrliqourwholesale
 
 Products include rum, vodka, beer, wine, juice and water.
 
-WHOLESALE AND CONSIGNMENT
+WHOLESALE
 
-Wholesale:
-Customers purchase products directly from J&R Liquor Wholesale
-and pay for their purchases.
+Wholesale means customers purchase products directly from
+J&R Liquor Wholesale and pay for their purchases.
 
-Consignment:
-J&R supplies products to an approved customer.
-The customer sells the products and settles payment based on
-the products sold and any returned products, according to
-the agreed terms.
+CONSIGNMENT
 
-Difference:
-Wholesale customers purchase and pay directly.
+Consignment is an arrangement where J&R supplies products
+to an approved customer. The customer sells the products
+and settles payment based on sales and returns according
+to the agreed terms.
+
+DIFFERENCE BETWEEN WHOLESALE AND CONSIGNMENT
+
+Wholesale customers purchase products and pay directly.
 Consignment customers receive products first and settle
 payment later according to the agreed arrangement.
 
-Consignment requirements:
+CONSIGNMENT REQUIREMENTS
+
 1. Valid identification.
 2. A business address.
 3. A deposit is required.
 
 Do not invent the deposit amount or additional requirements.
-Customers should contact J&R staff for further details
-about applying for consignment.
+Direct customers to staff for further application details.
 
 CUSTOMER SERVICE RULES
 
@@ -140,7 +141,24 @@ function getBusinessReply(message) {
         return "Our opening hours are:\n\nMonday to Saturday: 10:00 AM – 9:00 PM.\nSunday: 9:30 AM – 3:30 PM.";
     }
 
-    // CONSIGNMENT AND WHOLESALE INFORMATION
+    // --------------------------------------------------
+    // CONSIGNMENT AND WHOLESALE
+    // --------------------------------------------------
+
+    const asksAboutConsignment =
+        /\b(consignment|consign)\b/.test(text);
+
+    const asksAboutRequirements =
+        /\b(requirements?|qualify|qualification|need|needed|apply|application|documents?|eligible|deposit|identification|id|business address|sign up|get started)\b/.test(text);
+
+    // Consignment requirements
+    if (
+        (asksAboutConsignment && asksAboutRequirements) ||
+        /\b(consignment requirements|requirements for consignment|apply for consignment|qualify for consignment|consignment application)\b/.test(text) ||
+        /\b(what do i need|what documents do i need)\b/.test(text) && asksAboutConsignment
+    ) {
+        return "To apply for consignment at J&R Liquor Wholesale, customers must provide:\n\n1. Valid identification.\n2. A business address.\n3. A deposit is required.\n\nPlease contact our staff for more information about the application process and deposit amount.";
+    }
 
     // Difference between wholesale and consignment
     if (
@@ -150,17 +168,9 @@ function getBusinessReply(message) {
         return "The main difference between wholesale and consignment is how payment is handled:\n\nWHOLESALE: You purchase products directly from J&R Liquor Wholesale and pay for your order.\n\nCONSIGNMENT: J&R supplies products to an approved customer. The customer sells the products and settles payment based on sales and returns according to the agreed terms.";
     }
 
-    // Consignment requirements
-    if (
-        /\b(consignment)\b/.test(text) &&
-        /\b(requirements?|qualify|qualification|need|needed|apply|application|documents?|eligible)\b/.test(text)
-    ) {
-        return "To apply for consignment at J&R Liquor Wholesale, the requirements are:\n\n1. Valid identification.\n2. A business address.\n3. A deposit is required.\n\nPlease contact our staff for further information about the application process and deposit amount.";
-    }
-
     // What is consignment?
     if (
-        /\b(consignment)\b/.test(text) &&
+        asksAboutConsignment &&
         /\b(what|meaning|mean|explain|how|work|works|process)\b/.test(text)
     ) {
         return "Consignment is an arrangement where J&R Liquor Wholesale supplies products to an approved customer. The customer sells the products and settles payment based on the products sold and any returned products, according to the agreed terms.";
@@ -175,11 +185,16 @@ function getBusinessReply(message) {
     }
 
     // General consignment enquiry
-    if (
-        /\b(consignment)\b/.test(text) &&
-        !/\b(price|cost|how much|pricing)\b/.test(text)
-    ) {
+    if (asksAboutConsignment) {
         return "J&R Liquor Wholesale offers consignment arrangements to approved customers. Customers must provide valid identification, a business address and a deposit. Would you like to know how consignment works or the requirements?";
+    }
+
+    // General wholesale enquiry
+    if (
+        /\bwholesale\b/.test(text) &&
+        /\b(price|cost|how much|enquiry|enquire|information)\b/.test(text)
+    ) {
+        return "J&R Liquor Wholesale offers wholesale purchasing. Customers purchase products directly and pay for their orders. Ask me about the wholesale price of a product.";
     }
 
     // Products
@@ -437,7 +452,6 @@ app.post("/chat", async (req, res) => {
 
         const id = String(conversationId).slice(0, 100);
         const userMessage = String(message).slice(0, 2000);
-        const text = normalizeText(userMessage);
 
         if (!conversations.has(id)) {
             conversations.set(id, {
@@ -451,7 +465,7 @@ app.post("/chat", async (req, res) => {
 
         const conversation = conversations.get(id);
 
-        // Handle common business questions first.
+        // Direct business questions first.
         const businessReply = getBusinessReply(userMessage);
 
         if (businessReply) {
