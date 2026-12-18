@@ -1,113 +1,189 @@
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>J&R Virtual Assistant</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&family=Quicksand:wght@500;600;700&display=swap');
 
-    <main class="chat-container">
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
-        <header class="chat-header">
-            <div class="logo">J&R</div>
-            <div>
-                <h1>J&R Virtual Assistant</h1>
-                <p><span class="online-dot"></span> Your Customer Support Assistant</p>
-            </div>
-        </header>
+body {
+    font-family: 'Nunito', sans-serif;
+    background: #fff8df;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
 
-        <section class="chat-area" id="chatMessages">
-            <div class="message bot-message">
-                <div class="message-content">
-                    Welcome to J&R Liquor Wholesale! 👋<br><br>
-                    I'm your virtual assistant. I can help with product prices,
-                    wholesale and consignment enquiries, business hours,
-                    location and general customer support.<br><br>
-                    How can I assist you today?
-                </div>
-            </div>
-        </section>
+.chat-container {
+    width: 100%;
+    max-width: 520px;
+    height: 720px;
+    max-height: 90vh;
+    background: #fffdf5;
+    border: 2px solid #e8e9b9;
+    border-radius: 26px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 12px 35px rgba(80, 105, 55, 0.12);
+}
 
-        <footer class="chat-footer">
-            <form id="chatForm">
-                <input
-                    type="text"
-                    id="userInput"
-                    placeholder="Type your message..."
-                    autocomplete="off"
-                    required
-                >
-                <button type="submit" id="sendButton">Send</button>
-            </form>
-            <p>J&R Liquor Wholesale · Customer Support</p>
-        </footer>
+.chat-header {
+    background: #d9e8b8;
+    color: #345438;
+    padding: 23px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
 
-    </main>
+.logo {
+    width: 54px;
+    height: 54px;
+    border-radius: 18px;
+    background: #ffdf79;
+    color: #45613d;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Quicksand', sans-serif;
+    font-weight: 700;
+    font-size: 17px;
+}
 
-    <script>
-        const conversationId = crypto.randomUUID();
-        const chatMessages = document.getElementById("chatMessages");
-        const chatForm = document.getElementById("chatForm");
-        const userInput = document.getElementById("userInput");
-        const sendButton = document.getElementById("sendButton");
+.chat-header h1 {
+    font-family: 'Quicksand', sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
 
-        function addMessage(text, sender) {
-            const message = document.createElement("div");
-            message.className = "message " + sender + "-message";
+.chat-header p {
+    font-size: 12px;
+    color: #547050;
+    font-weight: 700;
+}
 
-            const content = document.createElement("div");
-            content.className = "message-content";
-            content.textContent = text;
+.online-dot {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #6b9d57;
+    margin-right: 5px;
+}
 
-            message.appendChild(content);
-            chatMessages.appendChild(message);
-            chatMessages.scrollTop = chatMessages.scrollHeight;
+.chat-area {
+    flex: 1;
+    padding: 22px;
+    overflow-y: auto;
+    background: #fffdf5;
+    display: flex;
+    flex-direction: column;
+    gap: 17px;
+}
 
-            return message;
-        }
+.message {
+    max-width: 85%;
+    display: flex;
+}
 
-        chatForm.addEventListener("submit", async (event) => {
-            event.preventDefault();
+.bot-message {
+    align-self: flex-start;
+}
 
-            const message = userInput.value.trim();
-            if (!message) return;
+.user-message {
+    align-self: flex-end;
+}
 
-            addMessage(message, "user");
-            userInput.value = "";
-            sendButton.disabled = true;
+.message-content {
+    padding: 14px 17px;
+    border-radius: 20px;
+    font-size: 14px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
 
-            const typing = addMessage("Thinking...", "bot");
+.bot-message .message-content {
+    background: #e8f0d9;
+    color: #3e563b;
+    border-bottom-left-radius: 6px;
+}
 
-            try {
-                const response = await fetch("/chat", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        message,
-                        conversationId
-                    })
-                });
+.user-message .message-content {
+    background: #ffdf79;
+    color: #4e542e;
+    border-bottom-right-radius: 6px;
+}
 
-                const data = await response.json();
+.chat-footer {
+    padding: 17px 20px;
+    border-top: 1px solid #edf0d9;
+    background: #fff9e8;
+}
 
-                typing.querySelector(".message-content").textContent =
-                    data.reply || "Sorry, I couldn't respond.";
+#chatForm {
+    display: flex;
+    gap: 10px;
+}
 
-            } catch (error) {
-                typing.querySelector(".message-content").textContent =
-                    "I'm having trouble connecting. Please try again.";
-            } finally {
-                sendButton.disabled = false;
-                userInput.focus();
-                chatMessages.scrollTop = chatMessages.scrollHeight;
-            }
-        });
-    </script>
+#userInput {
+    flex: 1;
+    min-width: 0;
+    padding: 14px 16px;
+    border: 2px solid #e2e9ce;
+    border-radius: 18px;
+    outline: none;
+    font-family: 'Nunito', sans-serif;
+    font-size: 14px;
+    background: white;
+}
 
-</body>
-</html>
+#userInput:focus {
+    border-color: #91ad72;
+}
+
+#sendButton {
+    border: none;
+    border-radius: 16px;
+    padding: 0 21px;
+    background: #75945e;
+    color: white;
+    font-family: 'Nunito', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+#sendButton:hover {
+    background: #587747;
+}
+
+#sendButton:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.chat-footer > p {
+    text-align: center;
+    font-size: 11px;
+    color: #82916e;
+    margin-top: 12px;
+    font-weight: 700;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 0;
+    }
+
+    .chat-container {
+        height: 100vh;
+        max-height: 100vh;
+        border-radius: 0;
+        border: none;
+    }
+}
