@@ -1,1 +1,113 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>J&R Virtual Assistant</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <main class="chat-container">
+
+        <header class="chat-header">
+            <div class="logo">J&R</div>
+            <div>
+                <h1>J&R Virtual Assistant</h1>
+                <p><span class="online-dot"></span> Your Customer Support Assistant</p>
+            </div>
+        </header>
+
+        <section class="chat-area" id="chatMessages">
+            <div class="message bot-message">
+                <div class="message-content">
+                    Welcome to J&R Liquor Wholesale! 👋<br><br>
+                    I'm your virtual assistant. I can help with product prices,
+                    wholesale and consignment enquiries, business hours,
+                    location and general customer support.<br><br>
+                    How can I assist you today?
+                </div>
+            </div>
+        </section>
+
+        <footer class="chat-footer">
+            <form id="chatForm">
+                <input
+                    type="text"
+                    id="userInput"
+                    placeholder="Type your message..."
+                    autocomplete="off"
+                    required
+                >
+                <button type="submit" id="sendButton">Send</button>
+            </form>
+            <p>J&R Liquor Wholesale · Customer Support</p>
+        </footer>
+
+    </main>
+
+    <script>
+        const conversationId = crypto.randomUUID();
+        const chatMessages = document.getElementById("chatMessages");
+        const chatForm = document.getElementById("chatForm");
+        const userInput = document.getElementById("userInput");
+        const sendButton = document.getElementById("sendButton");
+
+        function addMessage(text, sender) {
+            const message = document.createElement("div");
+            message.className = "message " + sender + "-message";
+
+            const content = document.createElement("div");
+            content.className = "message-content";
+            content.textContent = text;
+
+            message.appendChild(content);
+            chatMessages.appendChild(message);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            return message;
+        }
+
+        chatForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            addMessage(message, "user");
+            userInput.value = "";
+            sendButton.disabled = true;
+
+            const typing = addMessage("Thinking...", "bot");
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        message,
+                        conversationId
+                    })
+                });
+
+                const data = await response.json();
+
+                typing.querySelector(".message-content").textContent =
+                    data.reply || "Sorry, I couldn't respond.";
+
+            } catch (error) {
+                typing.querySelector(".message-content").textContent =
+                    "I'm having trouble connecting. Please try again.";
+            } finally {
+                sendButton.disabled = false;
+                userInput.focus();
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            }
+        });
+    </script>
+
+</body>
+</html>
