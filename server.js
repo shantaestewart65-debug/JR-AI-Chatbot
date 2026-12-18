@@ -45,7 +45,7 @@ CUSTOMER SERVICE RULES
 
 1. Be friendly, welcoming and professional.
 2. Understand natural customer questions.
-3. Use the business information supplied.
+3. Answer using the business information supplied.
 4. Never invent prices, products or stock availability.
 5. If information is unavailable, direct customers to staff.
 6. Never invent a phone number or delivery service.
@@ -66,12 +66,17 @@ function normalizeText(value) {
         .trim();
 }
 
-// Answer common business questions directly.
+// --------------------------------------------------
+// DIRECT BUSINESS QUESTIONS
+// --------------------------------------------------
+
 function getBusinessReply(message) {
     const text = normalizeText(message);
 
     // Greetings
-    if (/^(hi|hello|hey|good morning|good afternoon|good evening|howdy)( there)?$/.test(text)) {
+    if (
+        /^(hi|hello|hey|good morning|good afternoon|good evening|howdy)( there)?$/.test(text)
+    ) {
         return "Hello! Welcome to J&R Liquor Wholesale! 👋 How can I assist you today? I can help with product prices, wholesale and consignment enquiries, opening hours and business information.";
     }
 
@@ -80,47 +85,84 @@ function getBusinessReply(message) {
     }
 
     // Location
-    if (/\b(where are you located|where is j and r|where is j r|location|address|directions|where can i find you)\b/.test(text)) {
+    if (
+        /\b(where are you located|where is j and r|where is j r|location|address|directions|where can i find you|where are you)\b/.test(text)
+    ) {
         return "J&R Liquor Wholesale is located at Shop 24, Lawrence Tavern district, St. Andrew, Jamaica. We look forward to serving you!";
     }
 
-    // Opening hours
-    if (/\b(opening hours|business hours|opening time|closing time|what time do you open|what time do you close|when do you open|when do you close|are you open|are you closed|open on sunday|open on saturday)\b/.test(text)) {
+    // Opening hours - recognise many different question formats
+    const asksAboutHours =
+        /\b(hours?|opening|closing|open|close|opens|closes|schedule|operating)\b/.test(text);
+
+    const asksAboutBusiness =
+        /\b(what|when|time|times|today|tomorrow|week|weekend|sunday|monday|saturday|you|your|business|store|shop|are|do|does|is|the)\b/.test(text);
+
+    if (
+        asksAboutHours &&
+        (
+            asksAboutBusiness ||
+            /\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/.test(text)
+        )
+    ) {
         return "Our opening hours are:\n\nMonday to Saturday: 10:00 AM – 9:00 PM.\nSunday: 9:30 AM – 3:30 PM.\n\nWe look forward to seeing you!";
     }
 
+    // Also catch simple questions such as "Hours?"
+    if (
+        /^(hours|opening hours|business hours|operating hours|opening time|closing time|opening and closing times)$/.test(text)
+    ) {
+        return "Our opening hours are:\n\nMonday to Saturday: 10:00 AM – 9:00 PM.\nSunday: 9:30 AM – 3:30 PM.";
+    }
+
     // Products
-    if (/\b(what products do you sell|what do you sell|products available|what items do you have|what do you carry|list your products)\b/.test(text)) {
+    if (
+        /\b(what products do you sell|what do you sell|products available|what items do you have|what do you carry|list your products|what products are available)\b/.test(text)
+    ) {
         return "J&R Liquor Wholesale offers a range of products, including rum, vodka, beer, wine, juice and water. Ask me about the price of a particular product!";
     }
 
     // Instagram
-    if (/\b(instagram|social media|instagram page|instagram account)\b/.test(text)) {
+    if (
+        /\b(instagram|social media|instagram page|instagram account)\b/.test(text)
+    ) {
         return "You can find J&R Liquor Wholesale on Instagram: @jrliqourwholesale.";
     }
 
     // Stock availability
-    if (/\b(do you have in stock|is .* available|do you stock|do you have any)\b/.test(text)) {
+    if (
+        /\b(do you have in stock|is .* available|do you stock|do you have any)\b/.test(text)
+    ) {
         return "I can help with product information and prices, but I cannot confirm live stock availability. Please check with our staff for confirmation.";
     }
 
     // Delivery
-    if (/\b(delivery|deliver to|do you deliver)\b/.test(text)) {
+    if (
+        /\b(delivery|deliver to|do you deliver)\b/.test(text)
+    ) {
         return "For delivery enquiries, please contact J&R Liquor Wholesale staff directly for confirmation.";
     }
 
     // Thanks
-    if (/^(thanks|thank you|thank you very much|thanks a lot)$/.test(text)) {
+    if (
+        /^(thanks|thank you|thank you very much|thanks a lot)$/.test(text)
+    ) {
         return "You're very welcome! 😊 Thank you for choosing J&R Liquor Wholesale.";
     }
 
     // Goodbye
-    if (/^(bye|goodbye|see you|take care)$/.test(text)) {
+    if (
+        /^(bye|goodbye|see you|take care)$/.test(text)
+    ) {
         return "Thank you for contacting J&R Liquor Wholesale! Have a wonderful day. 😊";
     }
 
     return null;
 }
+
+// --------------------------------------------------
+// PRODUCT AND PRICE FUNCTIONS
+// --------------------------------------------------
 
 function getAllProducts() {
     return [...new Set([
@@ -139,6 +181,7 @@ function getBaseName(product) {
 
 function findProduct(message) {
     const text = normalizeText(message);
+
     const products = getAllProducts();
 
     const exactProduct = products
@@ -154,7 +197,9 @@ function findProduct(message) {
 
     const candidates = products.filter(product => {
         const baseName = getBaseName(product);
-        return baseName.length > 2 && text.includes(baseName);
+
+        return baseName.length > 2 &&
+            text.includes(baseName);
     });
 
     const uniqueCandidates = [...new Set(candidates)];
@@ -207,7 +252,9 @@ function getPackage(message) {
     if (/\bcrates?\b/.test(text)) return "crate";
     if (/\bboxes?\b/.test(text)) return "box";
 
-    if (/\b(individual|single|bottle|bottles|can|cans|unit|units|piece|pieces)\b/.test(text)) {
+    if (
+        /\b(individual|single|bottle|bottles|can|cans|unit|units|piece|pieces)\b/.test(text)
+    ) {
         return "individual";
     }
 
@@ -234,17 +281,25 @@ function getQuantity(message) {
         /\b(?:for|quantity|qty)\s+(one|two|three|four|five|six|seven|eight|nine|ten)\b/
     );
 
-    if (wordMatch) return words[wordMatch[1]];
+    if (wordMatch) {
+        return words[wordMatch[1]];
+    }
 
     const numberMatch = text.match(
         /\b(\d+)\s*(?:individual\s+)?(?:units?|bottles?|cans?|items?|pieces?|cases?|crates?|boxes?)\b/
-    ) || text.match(/\b(?:for|quantity|qty)\s+(\d+)\b/);
+    ) || text.match(
+        /\b(?:for|quantity|qty)\s+(\d+)\b/
+    );
 
-    if (numberMatch) return Number(numberMatch[1]);
+    if (numberMatch) {
+        return Number(numberMatch[1]);
+    }
 
     const standaloneNumber = text.match(/^\s*(\d+)\s*$/);
 
-    if (standaloneNumber) return Number(standaloneNumber[1]);
+    if (standaloneNumber) {
+        return Number(standaloneNumber[1]);
+    }
 
     return 1;
 }
@@ -275,7 +330,9 @@ function clearPricingMemory(conversation) {
 }
 
 function resolvePendingSize(message, conversation) {
-    if (!conversation.pendingCandidates.length) return false;
+    if (!conversation.pendingCandidates.length) {
+        return false;
+    }
 
     const text = normalizeText(message).replace(/\s+/g, "");
 
@@ -285,6 +342,7 @@ function resolvePendingSize(message, conversation) {
         if (!match) return false;
 
         const size = match[0].replace(/\s+/g, "");
+
         return text.includes(size);
     });
 
@@ -296,6 +354,10 @@ function resolvePendingSize(message, conversation) {
 
     return false;
 }
+
+// --------------------------------------------------
+// CHAT ROUTE
+// --------------------------------------------------
 
 app.post("/chat", async (req, res) => {
     try {
@@ -323,7 +385,7 @@ app.post("/chat", async (req, res) => {
 
         const conversation = conversations.get(id);
 
-        // Answer common business questions without needing Gemini.
+        // Handle common business questions first.
         const businessReply = getBusinessReply(userMessage);
 
         if (businessReply) {
@@ -474,7 +536,7 @@ app.post("/chat", async (req, res) => {
 
         clearPricingMemory(conversation);
 
-        // Use Gemini for other general customer questions.
+        // Gemini handles other general customer questions.
         const response = await ai.models.generateContent({
             model: "gemini-3.5-flash-lite",
             contents: [
@@ -512,6 +574,7 @@ app.post("/chat", async (req, res) => {
 
     } catch (error) {
         console.error("Chat error:", error);
+
         res.status(500).json({
             reply: "I'm having trouble responding right now. Please try again shortly."
         });
