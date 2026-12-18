@@ -8,14 +8,14 @@ const { GoogleGenAI } = require("@google/genai");
 const prices = require("./prices");
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 if (!process.env.GEMINI_API_KEY) {
-    console.error("GEMINI_API_KEY is missing from .env");
+    console.error("GEMINI_API_KEY is missing from environment variables.");
     process.exit(1);
 }
 
@@ -85,12 +85,9 @@ function findProduct(message) {
     const text = normalizeText(message);
     const products = getAllProducts();
 
-    // Check for a complete product name first.
     const exactProduct = products
         .sort((a, b) => b.length - a.length)
-        .find(product => {
-            return text.includes(normalizeText(product));
-        });
+        .find(product => text.includes(normalizeText(product)));
 
     if (exactProduct) {
         return {
@@ -99,7 +96,6 @@ function findProduct(message) {
         };
     }
 
-    // Recognize a product when the customer leaves out its size.
     const candidates = products.filter(product => {
         const baseName = getBaseName(product);
 
@@ -123,7 +119,6 @@ function findProduct(message) {
         };
     }
 
-    // Common alternative wording.
     if (text.includes("red stripe")) {
         return {
             product: "Red Stripe Beer",
@@ -154,7 +149,7 @@ function getPriceType(message) {
 function getPackage(message) {
     const text = normalizeText(message);
 
-    if (/\b(cases?|case)\b/.test(text)) {
+    if (/\bcases?\b/.test(text)) {
         return "case";
     }
 
@@ -167,7 +162,7 @@ function getPackage(message) {
     }
 
     if (
-        /\b(individual|individula|individ\w*|single|bottle|bottles|can|cans|unit|units|piece|pieces)\b/.test(text)
+        /\b(individual|single|bottle|bottles|can|cans|unit|units|piece|pieces)\b/.test(text)
     ) {
         return "individual";
     }
@@ -248,7 +243,7 @@ function resolvePendingSize(message, conversation) {
         return false;
     }
 
-    const text = normalizeText(message);
+    const text = normalizeText(message).replace(/\s+/g, "");
 
     const selected = conversation.pendingCandidates.find(product => {
         const match = normalizeText(product).match(/\b\d+\s*(?:ml|l)\b/);
@@ -259,9 +254,7 @@ function resolvePendingSize(message, conversation) {
 
         const size = match[0].replace(/\s+/g, "");
 
-        const messageSize = text.replace(/\s+/g, "");
-
-        return messageSize.includes(size);
+        return text.includes(size);
     });
 
     if (selected) {
@@ -310,31 +303,33 @@ app.post("/chat", async (req, res) => {
         const priceQuestion = asksForPrice(userMessage);
         const quantityQuestion = hasQuantity(userMessage);
 
-        // Resolve a size when the customer was asked to choose one.
+        // Track whether the customer is answering a size question.
+        let sizeResolved = false;
+
         if (
             conversation.pendingCandidates.length > 0 &&
             !product &&
             !candidates.length
         ) {
-            const sizeResolved = resolvePendingSize(
+            sizeResolved = resolvePendingSize(
                 userMessage,
                 conversation
             );
 
             if (!sizeResolved) {
                 return res.json({
-                    reply: "Please choose one of the sizes listed in my previous message."
+                    reply: "Please choose one of the sizes listed in my previous message, such as 200ml or 750ml."
                 });
             }
         }
 
-        // Remember a product selected by the customer.
+        // Remember a newly identified product.
         if (product) {
             conversation.pendingProduct = product;
             conversation.pendingCandidates = [];
         }
 
-        // Ask the customer to select a size when needed.
+        // Ask for a size if the product has multiple sizes.
         if (candidates.length > 1) {
             conversation.pendingCandidates = candidates;
 
@@ -353,13 +348,12 @@ app.post("/chat", async (req, res) => {
             conversation.pendingPriceType = priceType;
         }
 
-        // Remember the selected package.
+        // Remember the selected packaging.
         if (packageType) {
             conversation.pendingPackage = packageType;
         }
 
-        // Default to individual items for a new enquiry,
-        // unless the customer specifically requested a case.
+        // Default new price enquiries to individual items.
         if (
             priceQuestion &&
             !conversation.pendingPackage &&
@@ -368,11 +362,14 @@ app.post("/chat", async (req, res) => {
             conversation.pendingPackage = "individual";
         }
 
+        // IMPORTANT: sizeResolved keeps a size answer inside
+        // the pricing conversation instead of sending it to Gemini.
         const isPricingConversation =
             priceQuestion ||
             Boolean(product) ||
             Boolean(priceType) ||
             Boolean(packageType) ||
+            sizeResolved ||
             (
                 quantityQuestion &&
                 Boolean(conversation.pendingProduct)
@@ -400,7 +397,7 @@ app.post("/chat", async (req, res) => {
             const selectedPriceType = conversation.pendingPriceType;
             const selectedPackage = conversation.pendingPackage;
 
-            // Consignment prices are only available for individual items.
+            // Consignment is available for individual items only.
             if (
                 selectedPriceType === "consignment" &&
                 selectedPackage !== "individual"
@@ -423,7 +420,6 @@ app.post("/chat", async (req, res) => {
             const unitPrice =
                 prices[selectedPriceType][selectedPackage]?.[selectedProduct];
 
-            // Do not substitute individual prices for case prices.
             if (unitPrice === undefined) {
                 return res.json({
                     reply: `The ${selectedPriceType} ${selectedPackage} price for ${selectedProduct} is not listed. Please check with our staff.`
@@ -446,8 +442,6 @@ app.post("/chat", async (req, res) => {
                     `The ${selectedPriceType} ${unitName} price for ${selectedProduct} is ${formatMoney(unitPrice)}.`;
             }
 
-            // Keep the selected product, price type and package
-            // for follow-up questions and other product enquiries.
             return res.json({ reply });
         }
 
@@ -498,9 +492,6 @@ app.post("/chat", async (req, res) => {
     }
 });
 
-app.listen(PORT, () => {
-    console.log(
-        `J&R AI Virtual Assistant running at http://localhost:${PORT}`
-    );
+app.listen(PORT, "0.0.0.0", () => {
+    console.log(`J&R AI Virtual Assistant running on port ${PORT}`);
 });
-
