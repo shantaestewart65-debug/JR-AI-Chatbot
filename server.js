@@ -41,6 +41,32 @@ Instagram: @jrliqourwholesale
 
 Products include rum, vodka, beer, wine, juice and water.
 
+WHOLESALE AND CONSIGNMENT
+
+Wholesale:
+Customers purchase products directly from J&R Liquor Wholesale
+and pay for their purchases.
+
+Consignment:
+J&R supplies products to an approved customer.
+The customer sells the products and settles payment based on
+the products sold and any returned products, according to
+the agreed terms.
+
+Difference:
+Wholesale customers purchase and pay directly.
+Consignment customers receive products first and settle
+payment later according to the agreed arrangement.
+
+Consignment requirements:
+1. Valid identification.
+2. A business address.
+3. A deposit is required.
+
+Do not invent the deposit amount or additional requirements.
+Customers should contact J&R staff for further details
+about applying for consignment.
+
 CUSTOMER SERVICE RULES
 
 1. Be friendly, welcoming and professional.
@@ -91,7 +117,7 @@ function getBusinessReply(message) {
         return "J&R Liquor Wholesale is located at Shop 24, Lawrence Tavern district, St. Andrew, Jamaica. We look forward to serving you!";
     }
 
-    // Opening hours - recognise many different question formats
+    // Opening hours
     const asksAboutHours =
         /\b(hours?|opening|closing|open|close|opens|closes|schedule|operating)\b/.test(text);
 
@@ -108,11 +134,52 @@ function getBusinessReply(message) {
         return "Our opening hours are:\n\nMonday to Saturday: 10:00 AM – 9:00 PM.\nSunday: 9:30 AM – 3:30 PM.\n\nWe look forward to seeing you!";
     }
 
-    // Also catch simple questions such as "Hours?"
     if (
         /^(hours|opening hours|business hours|operating hours|opening time|closing time|opening and closing times)$/.test(text)
     ) {
         return "Our opening hours are:\n\nMonday to Saturday: 10:00 AM – 9:00 PM.\nSunday: 9:30 AM – 3:30 PM.";
+    }
+
+    // CONSIGNMENT AND WHOLESALE INFORMATION
+
+    // Difference between wholesale and consignment
+    if (
+        /\b(difference|different|compare|comparison|versus|vs)\b/.test(text) &&
+        /\b(wholesale|consignment)\b/.test(text)
+    ) {
+        return "The main difference between wholesale and consignment is how payment is handled:\n\nWHOLESALE: You purchase products directly from J&R Liquor Wholesale and pay for your order.\n\nCONSIGNMENT: J&R supplies products to an approved customer. The customer sells the products and settles payment based on sales and returns according to the agreed terms.";
+    }
+
+    // Consignment requirements
+    if (
+        /\b(consignment)\b/.test(text) &&
+        /\b(requirements?|qualify|qualification|need|needed|apply|application|documents?|eligible)\b/.test(text)
+    ) {
+        return "To apply for consignment at J&R Liquor Wholesale, the requirements are:\n\n1. Valid identification.\n2. A business address.\n3. A deposit is required.\n\nPlease contact our staff for further information about the application process and deposit amount.";
+    }
+
+    // What is consignment?
+    if (
+        /\b(consignment)\b/.test(text) &&
+        /\b(what|meaning|mean|explain|how|work|works|process)\b/.test(text)
+    ) {
+        return "Consignment is an arrangement where J&R Liquor Wholesale supplies products to an approved customer. The customer sells the products and settles payment based on the products sold and any returned products, according to the agreed terms.";
+    }
+
+    // What is wholesale?
+    if (
+        /\bwholesale\b/.test(text) &&
+        /\b(what|meaning|mean|explain|how|work|works)\b/.test(text)
+    ) {
+        return "Wholesale means purchasing products directly from J&R Liquor Wholesale and paying for your order. Customers can enquire about our available wholesale prices.";
+    }
+
+    // General consignment enquiry
+    if (
+        /\b(consignment)\b/.test(text) &&
+        !/\b(price|cost|how much|pricing)\b/.test(text)
+    ) {
+        return "J&R Liquor Wholesale offers consignment arrangements to approved customers. Customers must provide valid identification, a business address and a deposit. Would you like to know how consignment works or the requirements?";
     }
 
     // Products
@@ -181,7 +248,6 @@ function getBaseName(product) {
 
 function findProduct(message) {
     const text = normalizeText(message);
-
     const products = getAllProducts();
 
     const exactProduct = products
