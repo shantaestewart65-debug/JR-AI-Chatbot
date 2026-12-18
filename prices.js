@@ -45,6 +45,7 @@ const prices = {
         },
 
         case: {
+            "Magnum":8650,
             "Red Stripe Beer": 5000,
             "Red Label 200ml": 8200,
             "Red Label 750ml": 12900,
@@ -81,6 +82,7 @@ const prices = {
 
     consignment: {
         individual: {
+            "Magnum": 500,
             "Red Stripe Beer": 280,
             "Heineken": 330,
             "Dragon": 320,
