@@ -2,6 +2,7 @@
 const prices = {
     regular: {
         individual: {
+            "Magnum": 400,
             "Red Stripe Beer": 240,
             "Heineken": 300,
             "Dragon": 280,
